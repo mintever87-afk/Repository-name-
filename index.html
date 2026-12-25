@@ -46,9 +46,26 @@ footer{text-align:center;color:#7f8b9d;font-size:11px;padding:25px;border-top:1p
 </main>
 <footer>UFL · ULTIMATE FRIENDS LEAGUE · PLAY TOGETHER. WIN TOGETHER.</footer>
 <script>
-const teams=[{id:"PHOENIX",name:"PHOENIX FC",symbol:"🔥",color:"블루",players:["P1","P2","P3"]},{id:"DRAGON",name:"DRAGON FC",symbol:"🐉",color:"레드",players:["D1","D2","D3"]},{id:"TITAN",name:"TITAN FC",symbol:"⚔️",color:"블랙·골드",players:["T1","T2","T3"]}];
+const teams=[{id:"PHOENIX",name:"PHOENIX FC",symbol:"🔥",color:"블루",players:["백시윤","최강준","전우빈"]},{id:"DRAGON",name:"DRAGON FC",symbol:"🐉",color:"레드",players:["임지후","황이준","김도영"]},{id:"TITAN",name:"TITAN FC",symbol:"⚔️",color:"블랙·골드",players:["나인후","이재윤","황준희"]}];
 const fixtures=[["1R","PHOENIX","DRAGON"],["2R","TITAN","PHOENIX"],["3R","DRAGON","TITAN"],["4R","DRAGON","PHOENIX"],["5R","PHOENIX","TITAN"],["6R","TITAN","DRAGON"]];
-let data=JSON.parse(localStorage.getItem("ufl_data")||'{"results":{},"players":{"PHOENIX":["P1","P2","P3"],"DRAGON":["D1","D2","D3"],"TITAN":["T1","T2","T3"],"SUB":["S1"]}}');
+let data=JSON.parse(localStorage.getItem("ufl_data")||'{"results":{},"players":{"PHOENIX":["백시윤","최강준","전우빈"],"DRAGON":["임지후","황이준","김도영"],"TITAN":["나인후","이재윤","황준희"],"SUB":["김현우"]}}');
+// 기존 브라우저에 저장된 임시 선수명(P1, D1 등)을 실제 선수명으로 교체하고,
+// 이미 직접 추가한 실제 이름은 중복되지 않도록 정리합니다.
+const rosterMigration={
+  PHOENIX:{"P1":"백시윤","P2":"최강준","P3":"전우빈"},
+  DRAGON:{"D1":"임지후","D2":"황이준","D3":"김도영"},
+  TITAN:{"T1":"나인후","T2":"이재윤","T3":"황준희"},
+  SUB:{"S1":"김현우"}
+};
+for(const [teamId,map] of Object.entries(rosterMigration)){
+  const current=Array.isArray(data.players?.[teamId])?data.players[teamId]:[];
+  const mapped=current.map(name=>map[name]||name);
+  const unique=[];
+  for(const name of mapped){if(!unique.includes(name))unique.push(name);}
+  const required=Object.values(map);
+  data.players[teamId]=[...required,...unique.filter(name=>!required.includes(name))];
+}
+localStorage.setItem("ufl_data",JSON.stringify(data));
 const $=id=>document.getElementById(id);const teamName=id=>teams.find(t=>t.id===id)?.name||id;
 function persist(){localStorage.setItem("ufl_data",JSON.stringify(data));render()}
 function stats(){let a=teams.map(t=>({id:t.id,name:t.name,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}));fixtures.forEach(([r,hid,aid])=>{let x=data.results[r];if(!x)return;let h=a.find(t=>t.id===hid),v=a.find(t=>t.id===aid);h.p++;v.p++;h.gf+=x.h;h.ga+=x.a;v.gf+=x.a;v.ga+=x.h;if(x.h>x.a){h.w++;h.pts+=3;v.l++}else if(x.h<x.a){v.w++;v.pts+=3;h.l++}else{h.d++;v.d++;h.pts++;v.pts++}});return a.sort((x,y)=>y.pts-x.pts||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf)}
